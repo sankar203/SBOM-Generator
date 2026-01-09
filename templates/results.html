@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scan Results | Antigravity SBOM</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="fas fa-shield-alt me-2"></i> SBOM Generator</a>
+        </div>
+    </nav>
+
+    <div class="container mt-5 mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-chart-pie me-2"></i>Scan Result</h2>
+            <div>
+                <a id="btn-json" href="#" class="btn btn-outline-light me-2"><i class="fas fa-file-code me-2"></i>JSON
+                    SBOM</a>
+                <a id="btn-pdf" href="#" class="btn btn-primary-custom"><i class="fas fa-file-pdf me-2"></i>PDF
+                    Report</a>
+            </div>
+        </div>
+
+        <!-- Metrics Row -->
+        <div class="row g-4 mb-5">
+            <div class="col-md-3">
+                <div class="glass-card text-center">
+                    <h6 class="text-muted text-uppercase mb-2">Total Files</h6>
+                    <div class="metric-value" id="metric-files">-</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="glass-card text-center">
+                    <h6 class="text-muted text-uppercase mb-2">Dependencies</h6>
+                    <div class="metric-value" id="metric-deps">-</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="glass-card text-center">
+                    <h6 class="text-muted text-uppercase mb-2">Internal Files</h6>
+                    <div class="metric-value" id="metric-internal">-</div> <!-- Placeholder logical metric -->
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="glass-card text-center">
+                    <h6 class="text-muted text-uppercase mb-2">Scan Time</h6>
+                    <div class="metric-value">~0.5s</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Language & Warnings -->
+        <div class="row g-4 mb-5">
+            <div class="col-md-6">
+                <div class="glass-card h-100">
+                    <h5 class="mb-3">Languages Detected</h5>
+                    <div id="languages-list" class="d-flex flex-wrap gap-2">
+                        <!-- badges go here -->
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="glass-card h-100">
+                    <h5 class="mb-3 text-warning">Warnings</h5>
+                    <ul id="warnings-list" class="list-unstyled text-secondary">
+                        <!-- warnings go here -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs for Views -->
+        <ul class="nav nav-pills mb-3 glass-card p-2" id="result-tabs" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active" data-bs-toggle="pill"
+                    data-bs-target="#pills-inventory">Inventory</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#pills-tree">Dependency Tree</button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="pill" data-bs-target="#pills-compliance">Compliance &
+                    Risk</button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="pills-tabContent">
+
+            <!-- Inventory Tab -->
+            <div class="tab-pane fade show active" id="pills-inventory">
+                <div class="glass-card">
+                    <h4 class="mb-4">Dependency Inventory</h4>
+                    <div class="table-responsive">
+                        <table class="table table-dark-custom mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Component</th>
+                                    <th>Version</th>
+                                    <th>Type</th>
+                                    <th>License</th>
+                                    <th>Risk</th>
+                                    <th>Source</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-body">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tree Tab -->
+            <div class="tab-pane fade" id="pills-tree">
+                <div class="glass-card">
+                    <h4 class="mb-4">Dependency Tree</h4>
+                    <div id="tree-view" class="font-monospace" style="color: var(--text-secondary);">
+                        <em>Loading tree...</em>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compliance Tab -->
+            <div class="tab-pane fade" id="pills-compliance">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="glass-card h-100">
+                            <h5 class="mb-3">License Distribution</h5>
+                            <canvas id="licenseChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="glass-card h-100">
+                            <h5 class="mb-3">Risk Assessment</h5>
+                            <div id="risk-container"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Scan ID for JS to grab -->
+    <input type="hidden" id="scan-id" value="{{ scan_id }}">
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const scanId = document.getElementById('scan-id').value;
+            checkStatus(scanId);
+        });
+    </script>
+</body>
+
+</html>
